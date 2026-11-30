@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\MonitoredEndpointController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -12,7 +12,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // your protected routes
-    // Route::apiResource('endpoints', MonitoredEndpointController::class);
+    Route::apiResource('endpoints', MonitoredEndpointController::class);
     // Route::get('/incidents', [IncidentController::class, 'index']);
 });

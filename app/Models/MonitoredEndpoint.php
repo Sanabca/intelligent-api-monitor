@@ -73,4 +73,17 @@ class MonitoredEndpoint extends Model
     {
         return $query->where('is_active', true);
     }
+
+    public function isDue(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+
+        if ($this->last_checked_at === null) {
+            return true;
+        }
+
+        return $this->last_checked_at->addSeconds($this->check_interval)->lte(now());
+    }
 }
