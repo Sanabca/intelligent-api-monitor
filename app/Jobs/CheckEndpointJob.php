@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\MonitoredEndpoint;
 use App\Models\MonitoringResult;
+use App\Services\IncidentService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
@@ -20,7 +21,7 @@ class CheckEndpointJob implements ShouldQueue
     {
     }
 
-    public function handle(): void
+    public function handle(IncidentService $incidentService): void
     {
         $endpoint = $this->endpoint->fresh();
 
@@ -65,7 +66,7 @@ class CheckEndpointJob implements ShouldQueue
             $errorMessage = $e->getMessage();
         }
 
-        MonitoringResult::create([
+        $result = MonitoringResult::create([
             'monitored_endpoint_id' => $endpoint->id,
             'status' => $status,
             'http_status' => $httpStatus,
@@ -75,18 +76,6 @@ class CheckEndpointJob implements ShouldQueue
             'checked_at' => $checkedAt,
         ]);
 
-        $endpointStatus = match ($status) {
-            MonitoringResult::STATUS_HEALTHY => MonitoredEndpoint::STATUS_HEALTHY,
-            MonitoringResult::STATUS_DEGRADED => MonitoredEndpoint::STATUS_DEGRADED,
-            default => MonitoredEndpoint::STATUS_DOWN,
-        };
-
-        $endpoint->update([
-            'last_checked_at' => $checkedAt,
-            'current_status' => $endpointStatus,
-            'consecutive_failures' => $status === MonitoringResult::STATUS_FAILED
-                ? $endpoint->consecutive_failures + 1
-                : 0,
-        ]);
+        $incidentService->handleResult($endpoint, $result);
     }
 }
