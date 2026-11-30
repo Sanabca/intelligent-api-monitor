@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\AnalyzeIncidentJob;
 use App\Models\Incident;
 use App\Models\MonitoredEndpoint;
 use App\Models\MonitoringResult;
@@ -79,6 +80,10 @@ class IncidentService
             $cooldownKey = $this->cooldownKey($endpoint->id);
             if ($endpoint->user && Cache::add($cooldownKey, true, now()->addMinutes(self::ALERT_COOLDOWN_MINUTES))) {
                 $endpoint->user->notify(new EndpointDownNotification($endpoint, $incident));
+            }
+
+            if ((string) config('ai.api_key') !== '') {
+                AnalyzeIncidentJob::dispatch($incident);
             }
         });
     }
