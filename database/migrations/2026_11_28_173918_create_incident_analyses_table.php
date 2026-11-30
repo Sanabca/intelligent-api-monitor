@@ -13,6 +13,14 @@ return new class extends Migration
     {
         Schema::create('incident_analyses', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('incident_id')->unique()->constrained()->cascadeOnDelete();
+            $table->text('summary');
+            $table->jsonb('root_causes')->nullable();
+            $table->jsonb('recommended_actions')->nullable();
+            $table->string('severity_assessment', 30)->nullable();
+            $table->string('confidence', 30)->nullable();
+            $table->jsonb('retrieved_context')->nullable();
+            $table->text('raw_response')->nullable();
             $table->timestamps();
         });
     }

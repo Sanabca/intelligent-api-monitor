@@ -11,7 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::ensureVectorExtensionExists();
+        if (Illuminate\Support\Facades\DB::getDriverName() === 'pgsql') {
+            Schema::ensureVectorExtensionExists();
+        }
     }
 
     /**
@@ -19,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropExtensionIfExists('vector');
+        if (Illuminate\Support\Facades\DB::getDriverName() === 'pgsql') {
+            Illuminate\Support\Facades\DB::statement('DROP EXTENSION IF EXISTS vector');
+        }
     }
 };

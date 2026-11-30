@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('knowledge_documents', function (Blueprint $table) {
             $table->id();
+            $table->string('title');
+            $table->string('category', 100)->index();
+            $table->text('content');
+            $table->string('content_hash', 64)->unique();
+            $table->jsonb('metadata')->nullable();
             $table->timestamps();
         });
     }
