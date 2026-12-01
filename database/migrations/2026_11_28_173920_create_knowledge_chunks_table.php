@@ -17,7 +17,7 @@ return new class extends Migration
             $table->unsignedInteger('chunk_index');
             $table->text('content');
             if (Illuminate\Support\Facades\DB::getDriverName() === 'pgsql') {
-                $table->vector('embedding', dimensions: 1536)->nullable();
+                $table->vector('embedding', dimensions: (int) config('ai.embedding_dimensions', 1536))->nullable();
             } else {
                 $table->json('embedding')->nullable();
             }
