@@ -2,10 +2,12 @@ import { Activity } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 import { extractErrorMessage } from '../lib/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
+  const { toast } = useFeedback();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -20,9 +22,12 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
+      toast.success('Signed in successfully.');
       navigate('/dashboard');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      const msg = extractErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

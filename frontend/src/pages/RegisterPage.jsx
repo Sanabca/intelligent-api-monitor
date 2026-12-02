@@ -2,10 +2,12 @@ import { Activity } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 import { extractErrorMessage } from '../lib/api';
 
 export default function RegisterPage() {
   const { register } = useAuth();
+  const { toast } = useFeedback();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -24,9 +26,12 @@ export default function RegisterPage() {
 
     try {
       await register(form.name, form.email, form.password, form.password_confirmation);
+      toast.success('Account created successfully.');
       navigate('/dashboard');
     } catch (err) {
-      setError(extractErrorMessage(err));
+      const msg = extractErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

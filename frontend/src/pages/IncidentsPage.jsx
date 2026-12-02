@@ -24,7 +24,7 @@ export default function IncidentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-white">Incidents</h1>
-          <p className="text-sm text-slate-400">Deduplicated outages with timelines and AI + RAG root-cause analysis.</p>
+          <p className="text-sm text-slate-400">Tracked outages with timelines and AI-powered root-cause analysis.</p>
         </div>
 
         <select

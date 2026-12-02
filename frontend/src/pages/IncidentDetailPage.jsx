@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, Bot, Clock } from 'lucide-react';
+import { ArrowLeft, Bot, Clock } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
-import { api } from '../lib/api';
+import { useFeedback } from '../context/FeedbackContext';
+import { api, extractErrorMessage } from '../lib/api';
 
 export default function IncidentDetailPage() {
   const { id } = useParams();
   const queryClient = useQueryClient();
+  const { toast, confirm } = useFeedback();
 
   const { data, isLoading } = useQuery({
     queryKey: ['incident', id],
@@ -16,12 +18,31 @@ export default function IncidentDetailPage() {
 
   const updateMutation = useMutation({
     mutationFn: (status) => api.patch(`/incidents/${id}`, { status }),
-    onSuccess: () => {
+    onSuccess: (_res, status) => {
       queryClient.invalidateQueries({ queryKey: ['incident', id] });
       queryClient.invalidateQueries({ queryKey: ['incidents'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(
+        status === 'resolved' ? 'Incident marked as resolved.' : 'Incident marked as investigating.'
+      );
     },
+    onError: (err) => toast.error(extractErrorMessage(err)),
   });
+
+  async function handleStatusChange(nextStatus) {
+    const isResolve = nextStatus === 'resolved';
+    const ok = await confirm({
+      title: isResolve ? 'Resolve Incident?' : 'Mark as Investigating?',
+      message: isResolve
+        ? 'Are you sure you want to mark this incident as resolved?'
+        : 'Confirm that you are actively investigating this incident.',
+      confirmLabel: isResolve ? 'Mark Resolved' : 'Mark Investigating',
+      variant: isResolve ? 'success' : 'warning',
+    });
+    if (ok) {
+      updateMutation.mutate(nextStatus);
+    }
+  }
 
   if (isLoading) {
     return <div className="text-slate-400">Loading incident details...</div>;
@@ -33,7 +54,6 @@ export default function IncidentDetailPage() {
   }
 
   const analysis = incident.analysis;
-  const retrievedChunks = analysis?.retrieved_context?.knowledge_chunks || [];
 
   return (
     <div className="space-y-6">
@@ -58,18 +78,18 @@ export default function IncidentDetailPage() {
           <div className="flex items-center gap-2">
             {incident.status === 'open' && (
               <button
-                onClick={() => updateMutation.mutate('investigating')}
+                onClick={() => handleStatusChange('investigating')}
                 disabled={updateMutation.isPending}
-                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-sm font-medium border border-amber-500/30 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 disabled:opacity-50 text-amber-300 text-sm font-medium border border-amber-500/30 cursor-pointer"
               >
                 Mark Investigating
               </button>
             )}
             {incident.status !== 'resolved' && (
               <button
-                onClick={() => updateMutation.mutate('resolved')}
+                onClick={() => handleStatusChange('resolved')}
                 disabled={updateMutation.isPending}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-sm font-medium border border-emerald-500/30 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-50 text-emerald-300 text-sm font-medium border border-emerald-500/30 cursor-pointer"
               >
                 Mark Resolved
               </button>
@@ -83,7 +103,7 @@ export default function IncidentDetailPage() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2 text-indigo-300 font-medium">
             <Bot className="w-5 h-5" />
-            <span>AI Incident Analysis (LLM + RAG)</span>
+            <span>AI Incident Analysis</span>
           </div>
           {analysis && (
             <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 capitalize">
@@ -94,7 +114,7 @@ export default function IncidentDetailPage() {
 
         {!analysis ? (
           <p className="text-sm text-slate-400">
-            AI analysis is either queued in the background or awaiting an active AI worker (`php artisan queue:work redis`).
+            AI analysis is being generated in the background. Root causes and recommended actions will appear here shortly.
           </p>
         ) : (
           <div className="space-y-4">
@@ -122,25 +142,6 @@ export default function IncidentDetailPage() {
                 </ol>
               </div>
             </div>
-
-            {retrievedChunks.length > 0 && (
-              <div className="pt-3 border-t border-slate-800">
-                <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-slate-400 mb-2">
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>Retrieved Knowledge Base Guides</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {retrievedChunks.map((chunk) => (
-                    <span
-                      key={chunk.chunk_id}
-                      className="text-xs px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-300"
-                    >
-                      {chunk.document_title} ({Math.round((chunk.similarity || 0) * 100)}% match)
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

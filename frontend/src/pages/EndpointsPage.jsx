@@ -3,6 +3,7 @@ import { ExternalLink, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
+import { useFeedback } from '../context/FeedbackContext';
 import { api, extractErrorMessage } from '../lib/api';
 
 const INITIAL_FORM = {
@@ -17,6 +18,7 @@ const INITIAL_FORM = {
 
 export default function EndpointsPage() {
   const queryClient = useQueryClient();
+  const { toast, confirm } = useFeedback();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const [formError, setFormError] = useState('');
@@ -35,16 +37,23 @@ export default function EndpointsPage() {
       setForm(INITIAL_FORM);
       setFormError('');
       setShowForm(false);
+      toast.success('Endpoint added successfully.');
     },
-    onError: (err) => setFormError(extractErrorMessage(err)),
+    onError: (err) => {
+      const msg = extractErrorMessage(err);
+      setFormError(msg);
+      toast.error(msg);
+    },
   });
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, is_active }) => api.patch(`/endpoints/${id}`, { is_active }),
-    onSuccess: () => {
+    onSuccess: (_res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['endpoints'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(variables.is_active ? 'Endpoint monitoring resumed.' : 'Endpoint monitoring paused.');
     },
+    onError: (err) => toast.error(extractErrorMessage(err)),
   });
 
   const deleteMutation = useMutation({
@@ -52,8 +61,37 @@ export default function EndpointsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['endpoints'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success('Endpoint deleted successfully.');
     },
+    onError: (err) => toast.error(extractErrorMessage(err)),
   });
+
+  async function handleToggle(ep) {
+    const action = ep.is_active ? 'Pause' : 'Resume';
+    const ok = await confirm({
+      title: `${action} Endpoint?`,
+      message: ep.is_active
+        ? `Are you sure you want to pause monitoring for "${ep.name}"?`
+        : `Resume monitoring checks for "${ep.name}"?`,
+      confirmLabel: action,
+      variant: ep.is_active ? 'warning' : 'primary',
+    });
+    if (ok) {
+      toggleMutation.mutate({ id: ep.id, is_active: !ep.is_active });
+    }
+  }
+
+  async function handleDelete(ep) {
+    const ok = await confirm({
+      title: 'Delete Endpoint?',
+      message: `Are you sure you want to delete "${ep.name}"? Its monitoring history and incidents will be permanently removed.`,
+      confirmLabel: 'Delete',
+      variant: 'danger',
+    });
+    if (ok) {
+      deleteMutation.mutate(ep.id);
+    }
+  }
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -230,16 +268,18 @@ export default function EndpointsPage() {
                     </td>
                     <td className="px-4 py-3 text-right space-x-2">
                       <button
-                        onClick={() => toggleMutation.mutate({ id: ep.id, is_active: !ep.is_active })}
+                        onClick={() => handleToggle(ep)}
+                        disabled={toggleMutation.isPending}
                         title={ep.is_active ? 'Pause' : 'Resume'}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                       >
                         {ep.is_active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       </button>
                       <button
-                        onClick={() => deleteMutation.mutate(ep.id)}
+                        onClick={() => handleDelete(ep)}
+                        disabled={deleteMutation.isPending}
                         title="Delete"
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

@@ -1,6 +1,7 @@
 import { Activity, AlertTriangle, LayoutDashboard, LogOut, Server } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useFeedback } from '../context/FeedbackContext';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -10,6 +11,21 @@ const navItems = [
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { toast, confirm } = useFeedback();
+
+  async function handleLogout() {
+    const ok = await confirm({
+      title: 'Sign Out?',
+      message: 'Are you sure you want to log out of your session?',
+      confirmLabel: 'Logout',
+      variant: 'danger',
+    });
+    if (!ok) {
+      return;
+    }
+    await logout();
+    toast.info('You have been logged out.');
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
@@ -44,7 +60,7 @@ export default function Layout() {
           <div className="flex items-center gap-4">
             <span className="text-sm text-slate-400 hidden sm:inline">{user?.email}</span>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
