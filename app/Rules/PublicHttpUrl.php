@@ -38,6 +38,10 @@ class PublicHttpUrl implements ValidationRule
 
         $host = strtolower(trim($parts['host'], '[]'));
 
+        if ($this->allowLocalUrls()) {
+            return;
+        }
+
         if ($host === 'localhost' || $this->hasBlockedSuffix($host)) {
             $fail('The :attribute must not point to an internal or local host.');
 
@@ -62,6 +66,11 @@ class PublicHttpUrl implements ValidationRule
                 }
             }
         }
+    }
+
+    private function allowLocalUrls(): bool
+    {
+        return app()->environment('local') && (bool) config('monitoring.allow_local_urls', false);
     }
 
     private function hasBlockedSuffix(string $host): bool

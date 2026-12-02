@@ -30,12 +30,13 @@ class EndpointDownNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->error()
             ->subject("[DOWN] {$this->endpoint->name} (Incident #{$this->incident->id})")
-            ->line("Your monitored endpoint \"{$this->endpoint->name}\" is down.")
-            ->line("URL: {$this->endpoint->url}")
-            ->line("Consecutive failures: {$this->incident->consecutive_failures}")
-            ->line('Error: '.($this->incident->error_summary ?? 'Unknown error'))
-            ->line('Detected at: '.$this->incident->opened_at?->toDayDateTimeString());
+            ->view('emails.endpoint-status', [
+                'status' => 'down',
+                'heading' => 'Endpoint Downtime Alert',
+                'summary' => "Your monitored endpoint \"{$this->endpoint->name}\" is currently unreachable or failing health checks.",
+                'endpoint' => $this->endpoint,
+                'incident' => $this->incident,
+            ]);
     }
 }
