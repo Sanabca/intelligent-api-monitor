@@ -32,13 +32,20 @@ class EmbeddingService
             throw new RuntimeException('AI API key is not configured (set OPENAI_API_KEY).');
         }
 
+        $payload = [
+            'model' => config('ai.embedding_model'),
+            'input' => array_values($texts),
+        ];
+
+        $dimensions = (int) config('ai.embedding_dimensions');
+        if ($dimensions > 0) {
+            $payload['dimensions'] = $dimensions;
+        }
+
         $response = Http::baseUrl((string) config('ai.base_url'))
             ->withToken($apiKey)
             ->timeout((int) config('ai.timeout'))
-            ->post('/embeddings', [
-                'model' => config('ai.embedding_model'),
-                'input' => array_values($texts),
-            ]);
+            ->post('/embeddings', $payload);
 
         if ($response->failed()) {
             throw new RuntimeException('Embedding API request failed: '.$response->body());
