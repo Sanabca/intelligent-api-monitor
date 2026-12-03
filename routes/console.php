@@ -10,4 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('monitor:dispatch-checks')
     ->everyMinute()
-    ->withoutOverlapping();
+    ->withoutOverlapping(2);

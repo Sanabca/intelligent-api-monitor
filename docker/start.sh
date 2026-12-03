@@ -45,6 +45,7 @@ if [ "${RUN_QUEUE_WORKER:-true}" = "true" ]; then
 fi
 
 if [ "${RUN_SCHEDULER:-true}" = "true" ]; then
+    php artisan schedule:clear-cache || true
     (
         trap 'exit 0' INT TERM
         while true; do
